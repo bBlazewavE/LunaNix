@@ -1,0 +1,8 @@
+[project]
+name = "lunanix"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]>=0.136.1",
+    "anthropic>=0.40.0",
+]

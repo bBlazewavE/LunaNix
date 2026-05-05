@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LunaWatch — PR Intelligence Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+
+    .glow { box-shadow: 0 0 20px rgba(139, 92, 246, 0.15); }
+    .glow-green { box-shadow: 0 0 12px rgba(34, 197, 94, 0.3); }
+
+    .pulse-dot {
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); }
+      70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    .typing-cursor::after {
+      content: '▋';
+      animation: blink 1s step-end infinite;
+      color: #a78bfa;
+      margin-left: 1px;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .review-content h2 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #a78bfa;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 1rem 0 0.5rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+    }
+    .review-content p { color: #d1d5db; margin: 0.4rem 0; font-size: 0.875rem; line-height: 1.6; }
+    .review-content ul { padding-left: 1.25rem; margin: 0.4rem 0; }
+    .review-content li { color: #d1d5db; font-size: 0.875rem; margin: 0.2rem 0; line-height: 1.5; }
+    .review-content code {
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.2);
+      border-radius: 3px;
+      padding: 0.1em 0.3em;
+      font-size: 0.8em;
+      color: #c4b5fd;
+    }
+    .review-content pre {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 0.75rem;
+      overflow-x: auto;
+      margin: 0.5rem 0;
+    }
+    .review-content pre code { background: none; border: none; padding: 0; color: #e5e7eb; font-size: 0.8em; }
+
+    .card-enter {
+      animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.3); border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-gray-950 min-h-screen">
+
+  <!-- Header -->
+  <header class="border-b border-white/5 bg-gray-950/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-violet-600/20 border border-violet-500/30 flex items-center justify-center text-lg">🌙</div>
+        <div>
+          <h1 class="text-white font-semibold text-sm">LunaWatch</h1>
+          <p class="text-gray-500 text-xs">PR Intelligence Hub</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-4 text-xs text-gray-500">
+          <span>Reviews: <span id="stat-reviews" class="text-violet-400 font-semibold">0</span></span>
+          <span>Active: <span id="stat-active" class="text-amber-400 font-semibold">0</span></span>
+        </div>
+        <div id="status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-900 border border-white/5 text-xs text-gray-500">
+          <div id="status-dot" class="w-2 h-2 rounded-full bg-gray-600"></div>
+          <span id="status-text">Connecting…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-4xl mx-auto px-6 py-8">
+
+    <!-- Webhook info bar -->
+    <div class="mb-6 p-4 rounded-xl bg-gray-900/50 border border-white/5 flex items-start gap-3">
+      <div class="text-violet-400 mt-0.5">⚡</div>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs text-gray-400 font-medium mb-1">Webhook endpoint</p>
+        <div class="flex items-center gap-2">
+          <code id="webhook-url" class="text-xs text-violet-300 bg-violet-950/50 border border-violet-500/20 rounded px-2 py-1 flex-1 truncate">
+            https://&lt;your-fastapi-cloud-url&gt;/webhook/github
+          </code>
+          <button onclick="copyWebhookUrl()" class="text-xs text-gray-500 hover:text-gray-300 transition-colors px-2 py-1 rounded border border-white/5 hover:border-white/10 whitespace-nowrap">Copy</button>
+        </div>
+        <p class="text-xs text-gray-600 mt-1">Add this to your GitHub repo → Settings → Webhooks. Set content type to <code class="text-gray-400">application/json</code>.</p>
+      </div>
+    </div>
+
+    <!-- PR cards feed -->
+    <div id="feed" class="space-y-4"></div>
+
+    <!-- Empty state -->
+    <div id="empty-state" class="text-center py-24">
+      <div class="text-5xl mb-4">🔭</div>
+      <h2 class="text-gray-400 font-medium mb-2">Watching for pull requests</h2>
+      <p class="text-gray-600 text-sm max-w-xs mx-auto">Open or update a PR in any repo with your webhook configured. Reviews will stream in here instantly.</p>
+    </div>
+
+  </main>
+
+  <script>
+    const feed = document.getElementById('feed');
+    const emptyState = document.getElementById('empty-state');
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    const statReviews = document.getElementById('stat-reviews');
+    const statActive = document.getElementById('stat-active');
+
+    let reviews = {};
+    let totalReviews = 0;
+    let activeCount = 0;
+    let ws = null;
+    let reconnectTimer = null;
+
+    // Set webhook URL dynamically
+    const webhookUrlEl = document.getElementById('webhook-url');
+    const baseUrl = window.location.origin.replace(/^http/, 'http');
+    webhookUrlEl.textContent = `${baseUrl}/webhook/github`;
+
+    function setStatus(state) {
+      const states = {
+        connecting: { dot: 'bg-amber-400', text: 'Connecting…', badge: '' },
+        live:       { dot: 'bg-green-400 pulse-dot', text: 'Live', badge: 'glow-green' },
+        disconnected: { dot: 'bg-red-500', text: 'Disconnected', badge: '' },
+      };
+      const s = states[state];
+      statusDot.className = `w-2 h-2 rounded-full ${s.dot}`;
+      statusText.textContent = s.text;
+    }
+
+    function connect() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${protocol}//${location.host}/ws/reviews`);
+
+      ws.onopen = () => {
+        setStatus('live');
+        clearTimeout(reconnectTimer);
+      };
+
+      ws.onclose = () => {
+        setStatus('disconnected');
+        reconnectTimer = setTimeout(connect, 3000);
+      };
+
+      ws.onerror = () => {
+        setStatus('disconnected');
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        handleMessage(msg);
+      };
+    }
+
+    function handleMessage(msg) {
+      switch (msg.type) {
+        case 'pr_start':
+          createCard(msg.pr);
+          emptyState.style.display = 'none';
+          totalReviews++;
+          activeCount++;
+          statReviews.textContent = totalReviews;
+          statActive.textContent = activeCount;
+          break;
+
+        case 'token':
+          appendToken(msg.pr_number, msg.text);
+          break;
+
+        case 'pr_done':
+          finalizeCard(msg.pr_number);
+          activeCount = Math.max(0, activeCount - 1);
+          statActive.textContent = activeCount;
+          break;
+
+        case 'error':
+          showError(msg.pr_number, msg.message);
+          activeCount = Math.max(0, activeCount - 1);
+          statActive.textContent = activeCount;
+          break;
+      }
+    }
+
+    function createCard(pr) {
+      const card = document.createElement('div');
+      card.id = `pr-${pr.number}`;
+      card.className = 'card-enter rounded-xl border border-white/5 bg-gray-900/60 overflow-hidden glow';
+
+      const addBadge = pr.additions > 0
+        ? `<span class="text-xs text-green-400">+${pr.additions}</span>` : '';
+      const delBadge = pr.deletions > 0
+        ? `<span class="text-xs text-red-400">-${pr.deletions}</span>` : '';
+
+      card.innerHTML = `
+        <div class="px-5 py-4 border-b border-white/5 flex items-start justify-between gap-4">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-medium text-violet-400 bg-violet-950/50 border border-violet-500/20 rounded px-2 py-0.5">#${pr.number}</span>
+              <span class="text-xs text-gray-500">${pr.repo}</span>
+            </div>
+            <a href="${pr.url}" target="_blank" class="text-sm font-medium text-white hover:text-violet-300 transition-colors line-clamp-2">${escapeHtml(pr.title)}</a>
+            <div class="flex items-center gap-3 mt-2 text-xs text-gray-500">
+              <span>by <span class="text-gray-400">${escapeHtml(pr.author)}</span></span>
+              <span>${pr.changed_files} file${pr.changed_files !== 1 ? 's' : ''}</span>
+              ${addBadge}
+              ${delBadge}
+            </div>
+          </div>
+          <div id="pr-${pr.number}-status" class="flex items-center gap-1.5 text-xs text-amber-400 shrink-0 mt-1">
+            <div class="w-1.5 h-1.5 rounded-full bg-amber-400 pulse-dot"></div>
+            Analyzing
+          </div>
+        </div>
+        <div class="px-5 py-4">
+          <div id="pr-${pr.number}-content" class="review-content typing-cursor text-gray-400 text-sm min-h-[2rem]"></div>
+        </div>
+      `;
+
+      feed.prepend(card);
+      reviews[pr.number] = { raw: '', el: card };
+    }
+
+    function appendToken(prNumber, text) {
+      const r = reviews[prNumber];
+      if (!r) return;
+      r.raw += text;
+      const contentEl = document.getElementById(`pr-${prNumber}-content`);
+      if (contentEl) {
+        contentEl.innerHTML = marked.parse(r.raw);
+        contentEl.classList.add('typing-cursor');
+      }
+    }
+
+    function finalizeCard(prNumber) {
+      const r = reviews[prNumber];
+      if (!r) return;
+      const contentEl = document.getElementById(`pr-${prNumber}-content`);
+      const statusEl = document.getElementById(`pr-${prNumber}-status`);
+      if (contentEl) {
+        contentEl.innerHTML = marked.parse(r.raw);
+        contentEl.classList.remove('typing-cursor');
+      }
+      if (statusEl) {
+        statusEl.innerHTML = `<div class="w-1.5 h-1.5 rounded-full bg-green-400"></div><span class="text-green-400">Done</span>`;
+      }
+    }
+
+    function showError(prNumber, message) {
+      const contentEl = document.getElementById(`pr-${prNumber}-content`);
+      const statusEl = document.getElementById(`pr-${prNumber}-status`);
+      if (contentEl) {
+        contentEl.classList.remove('typing-cursor');
+        contentEl.innerHTML = `<div class="text-red-400 text-xs p-3 rounded-lg bg-red-950/30 border border-red-500/20">${escapeHtml(message)}</div>`;
+      }
+      if (statusEl) {
+        statusEl.innerHTML = `<div class="w-1.5 h-1.5 rounded-full bg-red-500"></div><span class="text-red-400">Error</span>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function copyWebhookUrl() {
+      navigator.clipboard.writeText(webhookUrlEl.textContent.trim());
+    }
+
+    connect();
+  </script>
+</body>
+</html>
